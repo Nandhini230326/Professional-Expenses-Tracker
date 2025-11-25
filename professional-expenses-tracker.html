@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Expenses Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<!--CSS-->
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color:white;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            color: darkred;
+            font-size: 2rem;
+            font-weight: bold;
+            padding:5px;
+        }
+
+
+        .card {
+            background: lightgrey;
+            color: darkblue;
+            font-weight: bold;
+            font-size: 1.2rem;
+            padding: 20px;   
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        input,
+        select,
+        button {
+            padding: 12px;
+            border: 1px solid #ccc;
+            background-color:beige;
+            color:darkblue;
+            border-radius: 4px;
+        }
+        
+        
+        button {
+            cursor: pointer;
+            background-color: #2c7be5;
+            color: white;
+            font-weight:bold;
+            font-size: 0.9rem;
+            border: none;
+        }
+
+        button:hover {
+            background-color: darkgreen;
+        }
+
+        .summary-cards {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .sum-card {
+            flex: 1;
+            background-color: beige;
+            color: darkblue;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+        }
+        .amount{
+            color:darkgreen;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .table-light th {
+            background-color:beige;
+            color:darkblue;
+        }
+         #tableBody td{
+            color:darkgreen;
+        }
+        p{
+            color: #e55353;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        footer p span {
+            color:darkblue;
+        }
+
+        .editing {
+            background-color: #fff59d;
+        }
+
+        canvas {
+            max-height: 300px;
+        }
+
+        .action-btn {
+            padding: 6px 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            background-color: #2c7be5;
+        }
+
+        .action-btn.delete {
+            background-color: #e55353;
+            padding:12px;
+        }
+        .action-btn.edit{
+            background-color: #2c7be5;
+            padding: 12px;
+        }
+
+        .action-btn:hover {
+            opacity: 0.8;
+        }
+
+/* RESPONSIVE PAGE */
+/* MEDIAQUERIES FOR TAB*/
+    @media (max-width: 768px) {
+        h2 {
+            font-size: 1.5rem;
+        }
+        input, select {
+            width: 100% !important;
+        }
+        .sum-card {
+            margin-bottom: 10px;
+        }
+    }
+
+/*MEDIAQUERIES FOR MOBILE PHONE*/
+
+    @media (max-width: 576px) {
+        body {
+            padding: 10px;
+        }
+        button {
+            font-size: 0.8rem;
+            padding: 8px;
+        }
+    th, td {
+            font-size: 0.8rem;
+            padding: 6px;
+        }
+    }
+    .table-responsive-sm {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        display: block;
+    }
+
+    table {
+        min-width: 600px; /* prevents columns from squishing too much */
+    }
+
+
+    </style>
+
+</head>
+<body>
+<!--HTML-->
+    <header>
+     <h2>Professional Expense Tracker</h2>
+     </header>
+
+     <main>
+    <div class="container my-4">
+
+        <!-- Input Form -->
+        <div class="card p-3 mb-4">
+            <h3 class="text-primary fw-bold mb-3">Add / Edit Expense</h3>
+            <div class="row g-2">
+                <div class="col-md-3 col-sm-6">
+                    <input type="text" id="desc" class="form-control" placeholder="Description">
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <input type="number" id="amount" class="form-control" placeholder="Amount (₹)" step="0.01">
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <select id="category" class="form-select">
+                        <option value="select">Select</option>
+                        <option value="Groceries">Groceries</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Food">Food</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                        <input type="date" id="date" class="form-control">
+                </div>
+                <div class="col-md-3 text-center">
+                        <button id="submitBtn" class="btn btn-primary w-100 mb-2" onclick="handleSubmit()">Add Expense</button>
+                        <button id="clearAllBtn" class="btn btn-danger w-100">Clear All</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row text-center mb-4">
+            <div class="col-md-4 col-sm-12 mb-3">
+                <div class="card p-3 bg-light">
+                    <h5 class="text-primary fw-bold mb-3">Total Expenses</h5>
+                    <strong class="text-success fs-4">₹<span id="total">0.00</span></strong>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-12 mb-3">
+                <div class="card p-3 bg-light">
+                    <h5 class="text-primary fw-bold mb-3">This Month</h5>
+                    <strong class="text-success fs-4">₹<span id="monthTotal">0.00</span></strong>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-12 mb-3">
+                <div class="card p-3 bg-light">
+                    <h5 class="text-primary fw-bold mb-3">Transactions</h5>
+                    <strong class="text-success fs-4"><span id="count">0</span></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="card p-3 mb-4">
+            <h3 class="text-primary fw-bold mb-3">Transactions</h3>
+            <div class="table-responsive-sm">
+                <table class="table table-bordered table-striped align-middle text-center">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Charts -->
+       <div class="card p-3 mb-4">
+            <h3 class="text-primary fw-bold mb-3">Expenses by Category</h3>
+            <canvas id="catChart"></canvas>
+            <h3 class="text-primary fw-bold mb-3">Monthly Expenses (Last 6 Months)</h3>
+            <canvas id="monthChart"></canvas>
+        </div>
+
+    </div>
+    </main>
+    <footer>
+        <p class="footer text-center"><span>Summary:</span>Track, manage, and visualize your expenses efficiently.</p>
+    </footer>
+
+
+<!--JAVASCRIPT-->
+
+     <script>
+        let expenses = [];
+        let currentId = 1;
+        let editId = null;
+
+        const descEl = document.getElementById("desc");
+        const amountEl = document.getElementById("amount");
+        const categoryEl = document.getElementById("category");
+        const dateEl = document.getElementById("date");
+        const totalEl = document.getElementById("total");
+        const monthTotalEl = document.getElementById("monthTotal");
+        const countEl = document.getElementById("count");
+
+        // Load data from localStorage
+        window.onload = function () {
+            const data = localStorage.getItem("expenses");
+            if (data) {
+                expenses = JSON.parse(data);
+                currentId = expenses.length ? Math.max(...expenses.map(e => e.id)) + 1 : 1;
+            }
+            dateEl.value = new Date().toISOString().slice(0, 10);
+            display();
+            updateSummary();
+            initCharts();
+            updateCharts();
+        };
+
+        // Add / Update Expense
+        function handleSubmit() {
+            const desc = descEl.value.trim();
+            const amount = parseFloat(amountEl.value);
+            const category = categoryEl.value;
+            const date = dateEl.value;
+
+            if (!desc || !amount || !date) {
+                alert("Please fill all fields!");
+                return;
+            }
+
+            if (editId === null) {
+                expenses.push({ id: currentId++, desc, amount, category, date });
+            } else {
+                const exp = expenses.find(e => e.id === editId);
+                exp.desc = desc;
+                exp.amount = amount;
+                exp.category = category;
+                exp.date = date;
+                editId = null;
+                document.getElementById("submitBtn").innerText = "Add Expense";
+            }
+
+            saveToLocalStorage();
+            clearInputs();
+            display();
+            updateSummary();
+            updateCharts();
+        }
+
+        // Display Expenses Table
+        function display() {
+            const tableBody = document.getElementById("tableBody");
+            tableBody.innerHTML = "";
+            expenses.forEach(exp => {
+                const highlight = editId === exp.id ? "editing" : "";
+                const row = `<tr class="${highlight}">
+                      <td>${exp.id}</td>
+                      <td>${exp.desc}</td>
+                      <td>₹${exp.amount.toFixed(2)}</td>
+                      <td>${exp.category}</td>
+                      <td>${exp.date}</td>
+                      <td>
+                        <button class="btn btn-sm btn-warning" onclick="startEdit(${exp.id})">Edit</button>
+                        <button class="btn btn-sm btn-danger" onclick="remove(${exp.id})">Delete</button>
+                      </td>
+                    </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        // Start Edit
+        function startEdit(id) {
+            const exp = expenses.find(e => e.id === id);
+            descEl.value = exp.desc;
+            amountEl.value = exp.amount;
+            categoryEl.value = exp.category;
+            dateEl.value = exp.date;
+            document.getElementById("submitBtn").innerText = "Update Expense";
+            editId = id;
+            display();
+        }
+
+        // Delete Expense
+        function remove(id) {
+            if (confirm("Delete this expense?")) {
+                expenses = expenses.filter(e => e.id !== id);
+                saveToLocalStorage();
+                display();
+                updateSummary();
+                updateCharts();
+            }
+        }
+
+        // Clear All Expenses
+        clearAllBtn.addEventListener("click", () => {
+            if (expenses.length === 0) {
+                alert("No expenses to clear!");
+                return;
+            }
+            if (confirm("Are you sure you want to delete ALL expenses?")) {
+                expenses = [];
+                currentId = 1;
+                saveToLocalStorage();
+                display();
+                updateSummary();
+                updateCharts();
+                clearInputs();
+            }
+        });
+        
+
+        // Helpers
+        function clearInputs() {
+            descEl.value = "";
+            amountEl.value = "";
+            categoryEl.value = "Groceries";
+            dateEl.value = new Date().toISOString().slice(0,10);
+
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem("expenses", JSON.stringify(expenses));
+        }
+
+        // Update Summary
+        function updateSummary() {
+            const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+            totalEl.textContent = total.toFixed(2);
+            countEl.textContent = expenses.length;
+
+            const now = new Date();
+            const monthTotal = expenses.filter(e => {
+                const d = new Date(e.date);
+                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+            }).reduce((sum, e) => sum + e.amount, 0);
+
+            monthTotalEl.textContent = monthTotal.toFixed(2);
+        }
+
+        // Charts
+        let catChart, monthChart;
+
+        function initCharts() {
+            const catCtx = document.getElementById("catChart");
+            const monthCtx = document.getElementById("monthChart");
+
+            catChart = new Chart(catCtx, {
+                type: "pie",
+                data: { labels: [], datasets: [{ data: [] }] },
+                options: { plugins: { legend: { position: "right" } } }
+            });
+
+            monthChart = new Chart(monthCtx, {
+                type: "bar",
+                data: { labels: [], datasets: [{ label: "Monthly Spending", data: [], backgroundColor: "#36A2EB" }] },
+                options: { scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        function updateCharts() {
+            const byCat = {};
+            const byMonth = {};
+
+            expenses.forEach(e => {
+                byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+                const d = new Date(e.date);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                byMonth[key] = (byMonth[key] || 0) + e.amount;
+            });
+
+            catChart.data.labels = Object.keys(byCat);
+            catChart.data.datasets[0].data = Object.values(byCat);
+           catChart.data.datasets[0].backgroundColor = [
+                "#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF", "#FF9F40"
+            ];
+
+            catChart.update();
+
+            const months = getLastNMonths(6);
+            monthChart.data.labels = months.map(m => m.label);
+            monthChart.data.datasets[0].data = months.map(m => byMonth[m.key] || 0);
+            monthChart.data.datasets[0].backgroundColor = "#36A2EB";
+            monthChart.update();
+        }
+
+        function getLastNMonths(n) {
+            const out = [];
+            const now = new Date();
+            for (let i = n - 1; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const label = d.toLocaleString(undefined, { month: "short", year: "numeric" });
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+                out.push({ label, key });
+            }
+            return out;
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    
+</body>
+</html>
